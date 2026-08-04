@@ -773,6 +773,34 @@ label.fld {
   gap: 4px;
 }
 
+/* ---- Floating help button ---- */
+.help-fab {
+  position: fixed;
+  right: 20px;
+  bottom: calc(var(--statusbar-h) + 18px);
+  z-index: 40;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  background: var(--panel);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  transition: background 0.14s, transform 0.08s, box-shadow 0.14s;
+}
+.help-fab:hover {
+  background: var(--accent);
+  color: #140b00;
+  box-shadow: 0 8px 26px rgba(255, 160, 40, 0.28);
+}
+.help-fab:active {
+  transform: translateY(1px);
+}
+
 /* ---- Status bar (fixed footer) ---- */
 .statusbar {
   position: fixed;

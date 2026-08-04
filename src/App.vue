@@ -89,6 +89,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
     <RouterView v-else />
   </div>
 
+  <button class="help-fab" title="Keyboard shortcuts (press ?)" aria-label="Keyboard shortcuts" @click="ui.help = true">
+    ?
+  </button>
+
   <CommandPalette />
   <ShortcutsHelp />
   <StatusBar />
