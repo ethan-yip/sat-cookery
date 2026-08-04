@@ -5,7 +5,6 @@ import {
   signedIn,
   state,
   signIn,
-  signUp,
   signOut,
   exportData,
   clearAll,
@@ -29,18 +28,6 @@ async function doSignIn() {
   try {
     await signIn(email.value, password.value)
     msg.value = 'Signed in — syncing.'
-  } catch (e) {
-    msg.value = e.message
-  } finally {
-    busy.value = false
-  }
-}
-async function doSignUp() {
-  busy.value = true
-  msg.value = ''
-  try {
-    await signUp(email.value, password.value)
-    msg.value = 'Account created. If email confirmation is on, confirm then sign in.'
   } catch (e) {
     msg.value = e.message
   } finally {
@@ -135,15 +122,24 @@ async function refreshBank() {
           <button class="right btn ghost sm" @click="signOut">Sign out</button>
         </div>
         <div v-else>
-          <p class="muted small">Sign in to sync your progress to Supabase.</p>
+          <p class="muted small">Sign in to sync your progress across devices.</p>
           <div class="grid cols-2">
-            <div><label class="fld">Email</label><input type="email" v-model="email" /></div>
-            <div><label class="fld">Password</label><input type="password" v-model="password" /></div>
+            <div>
+              <label class="fld">Email</label>
+              <input type="email" v-model="email" autocomplete="username" @keyup.enter="doSignIn" />
+            </div>
+            <div>
+              <label class="fld">Password</label>
+              <input type="password" v-model="password" autocomplete="current-password" @keyup.enter="doSignIn" />
+            </div>
           </div>
           <div class="btn-row mt">
             <button class="btn primary" :disabled="busy" @click="doSignIn">Sign in</button>
-            <button class="btn" :disabled="busy" @click="doSignUp">Create account</button>
           </div>
+          <p class="faint small mt">
+            No sign-up here by design. Accounts are created in the Supabase dashboard
+            (Authentication → Users → Add user).
+          </p>
         </div>
       </template>
       <p v-if="msg" class="small mt" style="color: var(--accent)">{{ msg }}</p>

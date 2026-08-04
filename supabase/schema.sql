@@ -1,9 +1,14 @@
 -- SAT Cookery — Supabase schema (optional cross-device sync).
 -- Run this in your Supabase project's SQL editor.
--- The app works fine without any of this (localStorage only). Set it up only if
--- you want your attempts & marks synced across devices.
+--
+-- Sign-in is Supabase Auth (email + password). There is no signup in the app —
+-- create accounts yourself in the dashboard: Authentication -> Users -> Add user.
+-- Row-level security keeps each account's attempts & flags private to that user.
+-- The app also works with no backend at all (localStorage); set this up only if
+-- you want cross-device sync.
+--
+-- Safe to re-run.
 
--- Every attempt at a question.
 create table if not exists public.attempts (
   id           uuid primary key,
   user_id      uuid not null references auth.users (id) on delete cascade,
@@ -20,7 +25,6 @@ create table if not exists public.attempts (
 create index if not exists attempts_user_idx on public.attempts (user_id);
 create index if not exists attempts_qkey_idx on public.attempts (user_id, question_key);
 
--- One row per question you've flagged and/or noted.
 create table if not exists public.flags (
   user_id      uuid not null references auth.users (id) on delete cascade,
   question_key text not null,
@@ -30,7 +34,6 @@ create table if not exists public.flags (
   primary key (user_id, question_key)
 );
 
--- Row-level security: each user only sees their own rows.
 alter table public.attempts enable row level security;
 alter table public.flags    enable row level security;
 

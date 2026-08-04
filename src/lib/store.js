@@ -5,9 +5,11 @@ import { supabase, supabaseEnabled } from './supabase.js'
 // Persistence model
 //
 // localStorage is ALWAYS the primary store, so the app works with zero backend.
-// If Supabase is configured *and* you're signed in, writes are additionally
-// mirrored to Supabase and remote rows are merged in on load — giving you
-// durable cross-device sync without losing the offline-first behaviour.
+// If Supabase is configured *and* you're signed in, writes are mirrored to
+// Supabase and your rows are merged in on load. Sign-in uses Supabase Auth
+// (email + password), but there is NO self-serve signup in the app — accounts
+// are created by the owner in the Supabase dashboard (Authentication -> Users).
+// Row-level security keeps each account's data private.
 // -----------------------------------------------------------------------------
 
 const LS_ATTEMPTS = 'sat.attempts'
@@ -90,8 +92,15 @@ export async function initStore() {
     const { data } = await supabase.auth.getSession()
     state.user = data?.session?.user || null
     supabase.auth.onAuthStateChange((_e, session) => {
+      const was = state.user?.id
       state.user = session?.user || null
-      if (state.user) syncFromCloud()
+      if (state.user && state.user.id !== was) syncFromCloud()
+      if (!state.user) {
+        // Signed out: clear the working set so another account's data is clean.
+        state.attempts = []
+        state.flags = {}
+        persistLocal()
+      }
     })
     if (state.user) await syncFromCloud()
   }
@@ -102,6 +111,7 @@ async function syncFromCloud() {
   if (!supabaseEnabled || !state.user) return
   state.syncing = true
   try {
+    // RLS scopes these SELECTs to the signed-in user automatically.
     const [{ data: rAttempts }, { data: rFlags }] = await Promise.all([
       supabase.from('attempts').select('*'),
       supabase.from('flags').select('*'),
@@ -109,7 +119,6 @@ async function syncFromCloud() {
 
     // Merge attempts: union by id.
     const seen = new Set(state.attempts.map((a) => a.id))
-    const missingLocally = []
     for (const a of rAttempts || []) {
       if (!seen.has(a.id)) {
         state.attempts.push(a)
@@ -118,23 +127,25 @@ async function syncFromCloud() {
     }
     // Push any purely-local attempts up to the cloud.
     const remoteIds = new Set((rAttempts || []).map((a) => a.id))
-    for (const a of state.attempts) {
-      if (!remoteIds.has(a.id)) missingLocally.push(withUser(a))
-    }
+    const missingLocally = state.attempts
+      .filter((a) => !remoteIds.has(a.id))
+      .map((a) => withUser(a))
     if (missingLocally.length) await supabase.from('attempts').insert(missingLocally)
 
     // Merge flags: latest updated_at wins.
     const remoteFlags = {}
     for (const f of rFlags || []) remoteFlags[f.question_key] = f
     const toUpsert = []
-    for (const key of new Set([
-      ...Object.keys(state.flags),
-      ...Object.keys(remoteFlags),
-    ])) {
+    for (const key of new Set([...Object.keys(state.flags), ...Object.keys(remoteFlags)])) {
       const local = state.flags[key]
       const remote = remoteFlags[key]
       if (remote && (!local || remote.updated_at >= local.updated_at)) {
-        state.flags[key] = remote
+        state.flags[key] = {
+          question_key: remote.question_key,
+          flagged: remote.flagged,
+          note: remote.note,
+          updated_at: remote.updated_at,
+        }
       } else if (local && (!remote || local.updated_at > remote.updated_at)) {
         toUpsert.push(withUser(local))
       }
@@ -154,14 +165,10 @@ function withUser(row) {
   return { ...row, user_id: state.user.id }
 }
 
-// ---- auth -------------------------------------------------------------------
+// ---- auth (sign-in only; accounts are created in the Supabase dashboard) -----
 
 export async function signIn(email, password) {
   const { error } = await supabase.auth.signInWithPassword({ email, password })
-  if (error) throw error
-}
-export async function signUp(email, password) {
-  const { error } = await supabase.auth.signUp({ email, password })
   if (error) throw error
 }
 export async function signOut() {
@@ -207,7 +214,7 @@ export function setFlag(q, { flagged, note }) {
   if (supabaseEnabled && state.user) {
     supabase
       .from('flags')
-      .upsert(withUser(row))
+      .upsert(withUser(row), { onConflict: 'user_id,question_key' })
       .then(({ error }) => error && console.warn('flag sync failed', error.message))
   }
 }
