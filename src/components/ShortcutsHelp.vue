@@ -22,6 +22,7 @@ const groups = [
       { desc: 'Check / Next', keys: ['↵'] },
       { desc: 'Next / Prev', keys: ['→', '←'] },
       { desc: 'Flag question', keys: ['f'] },
+      { desc: 'Graphing calculator (math)', keys: ['⌘', 'K'] },
     ],
   },
   {
