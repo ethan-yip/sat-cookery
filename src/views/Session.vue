@@ -6,6 +6,7 @@ import { session, currentQuestion, progress, persistSession, endSession } from '
 import { recordAttempt, toggleFlag } from '../lib/store.js'
 import { getQuestion } from '../lib/questions.js'
 import { ui } from '../lib/ui.js'
+import { calc, toggleCalc, closeCalc } from '../lib/calc.js'
 
 const router = useRouter()
 const chosen = ref(null)
@@ -21,7 +22,12 @@ onMounted(() => {
   else loadCurrent()
   window.addEventListener('keydown', onKey)
 })
-onUnmounted(() => window.removeEventListener('keydown', onKey))
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKey)
+  closeCalc()
+})
+
+const isMath = computed(() => q.value?.section === 'math')
 
 const CHOICE_KEYS = { a: 'A', b: 'B', c: 'C', d: 'D', 1: 'A', 2: 'B', 3: 'C', 4: 'D' }
 
@@ -165,7 +171,18 @@ function retryWrong() {
   <div v-else-if="q">
     <div class="flex mb">
       <span class="label">{{ session.title }}</span>
-      <span class="right mono muted small">{{ session.index + 1 }} / {{ session.queue.length }}</span>
+      <span class="right flex" style="gap: 12px">
+        <button
+          v-if="isMath"
+          class="btn ghost sm"
+          :style="calc.open ? 'color:var(--accent);border-color:var(--accent)' : ''"
+          title="Graphing calculator"
+          @click="toggleCalc"
+        >
+          ▦ Calculator
+        </button>
+        <span class="mono muted small">{{ session.index + 1 }} / {{ session.queue.length }}</span>
+      </span>
     </div>
     <div class="progress mb">
       <span :style="{ width: (session.index / session.queue.length) * 100 + '%' }" />

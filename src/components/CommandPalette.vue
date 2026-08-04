@@ -3,6 +3,7 @@ import { ref, computed, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ui, closeOverlays } from '../lib/ui.js'
 import { buildPool, startSession } from '../lib/practice.js'
+import { toggleCalc } from '../lib/calc.js'
 
 const router = useRouter()
 const query = ref('')
@@ -37,6 +38,7 @@ const commands = [
   { cat: 'Go', label: 'Settings & sync', hint: 'g s', kw: 'supabase account', run: () => go('/settings') },
   { cat: 'Run', label: 'Quick 10 questions', hint: '', kw: 'start practice fast', run: quick10 },
   { cat: 'Run', label: 'Redo my mistakes', hint: '', kw: 'wrong review', run: redoMistakes },
+  { cat: 'Run', label: 'Toggle graphing calculator', hint: '', kw: 'desmos math graph plot', run: () => { closeOverlays(); toggleCalc() } },
   { cat: 'Help', label: 'Keyboard shortcuts', hint: '?', kw: 'keys help', run: () => { closeOverlays(); ui.help = true } },
 ]
 

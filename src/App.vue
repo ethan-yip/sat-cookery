@@ -5,6 +5,7 @@ import NavBar from './components/NavBar.vue'
 import CommandPalette from './components/CommandPalette.vue'
 import ShortcutsHelp from './components/ShortcutsHelp.vue'
 import StatusBar from './components/StatusBar.vue'
+import DesmosCalculator from './components/DesmosCalculator.vue'
 import { loadBank, bank } from './lib/questions.js'
 import { initStore } from './lib/store.js'
 import { restoreSession } from './lib/practice.js'
@@ -95,5 +96,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
   <CommandPalette />
   <ShortcutsHelp />
+  <DesmosCalculator />
   <StatusBar />
 </template>
