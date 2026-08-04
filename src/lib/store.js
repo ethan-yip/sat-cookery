@@ -17,12 +17,44 @@ export const state = reactive({
   ready: false,
   user: null, // Supabase user when signed in
   syncing: false,
+  // Connectivity to Supabase: 'disabled' (no env), 'checking', 'online', 'offline'
+  health: supabaseEnabled ? 'checking' : 'disabled',
+  lastCheck: null,
   attempts: [], // { id, question_key, section, domain, difficulty, chosen, correct, time_ms, created_at }
   flags: {}, // question_key -> { question_key, flagged, note, updated_at }
 })
 
 export const cloudEnabled = computed(() => supabaseEnabled)
 export const signedIn = computed(() => Boolean(state.user))
+
+// Single source of truth for the status pill / panel.
+export const connStatus = computed(() => {
+  if (!supabaseEnabled) return { level: 'local', text: 'Local only', dot: 'muted' }
+  if (state.health === 'checking') return { level: 'checking', text: 'Checking…', dot: 'muted' }
+  if (state.health === 'offline') return { level: 'offline', text: 'Server unreachable', dot: 'bad' }
+  if (state.syncing) return { level: 'syncing', text: 'Syncing…', dot: 'warn' }
+  if (state.user) return { level: 'synced', text: 'Synced', dot: 'good' }
+  return { level: 'online', text: 'Online · sign in', dot: 'warn' }
+})
+
+// Ping Supabase's auth health endpoint — validates the URL + key are reachable
+// without needing to be signed in.
+export async function checkHealth() {
+  if (!supabaseEnabled) {
+    state.health = 'disabled'
+    return
+  }
+  state.health = 'checking'
+  const url = import.meta.env.VITE_SUPABASE_URL
+  const key = import.meta.env.VITE_SUPABASE_ANON_KEY
+  try {
+    const res = await fetch(`${url}/auth/v1/health`, { headers: { apikey: key } })
+    state.health = res.ok ? 'online' : 'offline'
+  } catch {
+    state.health = 'offline'
+  }
+  state.lastCheck = new Date().toISOString()
+}
 
 // ---- localStorage helpers ---------------------------------------------------
 
@@ -54,6 +86,7 @@ export async function initStore() {
   state.flags = readLS(LS_FLAGS, {})
 
   if (supabaseEnabled) {
+    checkHealth() // fire-and-forget connectivity probe
     const { data } = await supabase.auth.getSession()
     state.user = data?.session?.user || null
     supabase.auth.onAuthStateChange((_e, session) => {

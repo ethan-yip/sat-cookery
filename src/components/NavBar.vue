@@ -1,5 +1,5 @@
 <script setup>
-import { cloudEnabled, signedIn, state } from '../lib/store.js'
+import ConnectionStatus from './ConnectionStatus.vue'
 </script>
 
 <template>
@@ -11,11 +11,9 @@ import { cloudEnabled, signedIn, state } from '../lib/store.js'
     <RouterLink class="link" to="/analytics">Analytics</RouterLink>
     <RouterLink class="link" to="/browse">Browse</RouterLink>
     <span class="spacer" />
-    <span class="sync">
-      <span v-if="state.syncing" class="tag">Syncing</span>
-      <span v-else-if="cloudEnabled && signedIn" class="tag good">Synced</span>
-      <span v-else-if="cloudEnabled" class="tag">Local</span>
-    </span>
+    <RouterLink class="sync" to="/settings" title="Sync status — click for details">
+      <ConnectionStatus />
+    </RouterLink>
     <RouterLink class="link" to="/settings">Settings</RouterLink>
   </nav>
 </template>

@@ -9,13 +9,19 @@ import {
   signOut,
   exportData,
   clearAll,
+  checkHealth,
 } from '../lib/store.js'
+import ConnectionStatus from '../components/ConnectionStatus.vue'
 import { loadBank } from '../lib/questions.js'
 
 const email = ref('')
 const password = ref('')
 const msg = ref('')
 const busy = ref(false)
+
+async function recheck() {
+  await checkHealth()
+}
 
 async function doSignIn() {
   busy.value = true
@@ -67,15 +73,64 @@ async function refreshBank() {
     <h1>Settings</h1>
 
     <div class="card mt">
-      <h2>Sync</h2>
-      <p v-if="!cloudEnabled" class="muted small">
-        Cloud sync is off. All progress is stored in this browser. To sync across devices, set
-        <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in your environment
-        and redeploy — see the README.
+      <div class="flex mb">
+        <h2 style="margin: 0">Sync status</h2>
+        <span class="right"><ConnectionStatus /></span>
+      </div>
+
+      <!-- Plain-English diagnostic checklist -->
+      <table class="tbl mb">
+        <tbody>
+          <tr>
+            <td>Cloud configured</td>
+            <td class="figure">
+              <span v-if="cloudEnabled" class="tag good">Yes</span>
+              <span v-else class="tag">No</span>
+            </td>
+          </tr>
+          <tr>
+            <td>Supabase server reachable</td>
+            <td class="figure">
+              <span v-if="!cloudEnabled" class="tag">N/A</span>
+              <span v-else-if="state.health === 'online'" class="tag good">Online</span>
+              <span v-else-if="state.health === 'checking'" class="tag">Checking…</span>
+              <span v-else class="tag bad">Unreachable</span>
+            </td>
+          </tr>
+          <tr>
+            <td>Signed in</td>
+            <td class="figure">
+              <span v-if="signedIn" class="tag good">Yes</span>
+              <span v-else class="tag">No</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="btn-row mb">
+        <button class="btn sm" :disabled="!cloudEnabled" @click="recheck">Recheck connection</button>
+      </div>
+
+      <p class="muted small mb">
+        <template v-if="!cloudEnabled">
+          Cloud sync is <strong>off</strong> — progress is saved only in this browser. To enable
+          cross-device sync, set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code>
+          in your environment and redeploy.
+        </template>
+        <template v-else-if="state.health === 'offline'">
+          The app is configured for cloud sync but <strong>can't reach Supabase</strong>. Check the
+          URL/key values and that the project isn't paused, then Recheck.
+        </template>
+        <template v-else-if="signedIn">
+          Everything you do is <strong>saved to Supabase</strong> and synced across your devices.
+        </template>
+        <template v-else>
+          Server is reachable. <strong>Sign in below</strong> to start syncing your progress.
+        </template>
       </p>
-      <template v-else>
+
+      <template v-if="cloudEnabled">
         <div v-if="signedIn" class="flex wrap">
-          <span class="tag good">Synced</span>
           <span class="mono small muted">{{ state.user.email }}</span>
           <button class="right btn ghost sm" @click="signOut">Sign out</button>
         </div>
