@@ -17,6 +17,8 @@ function escapeHtml(s) {
 // Light markdown for the non-math segments.
 function markdown(s) {
   let h = escapeHtml(s)
+  // Restore simple superscript/subscript tags from the source (escaped above).
+  h = h.replace(/&lt;(\/?)(sup|sub)&gt;/g, '<$1$2>')
   h = h.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
   h = h.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
   h = h.replace(/`([^`]+)`/g, '<code>$1</code>')
