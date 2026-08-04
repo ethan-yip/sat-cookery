@@ -1,10 +1,11 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import QuestionCard from '../components/QuestionCard.vue'
 import { session, currentQuestion, progress, persistSession, endSession } from '../lib/practice.js'
-import { recordAttempt } from '../lib/store.js'
+import { recordAttempt, toggleFlag } from '../lib/store.js'
 import { getQuestion } from '../lib/questions.js'
+import { ui } from '../lib/ui.js'
 
 const router = useRouter()
 const chosen = ref(null)
@@ -18,7 +19,48 @@ const finished = ref(false)
 onMounted(() => {
   if (!session.active || !session.queue.length) router.replace('/build')
   else loadCurrent()
+  window.addEventListener('keydown', onKey)
 })
+onUnmounted(() => window.removeEventListener('keydown', onKey))
+
+const CHOICE_KEYS = { a: 'A', b: 'B', c: 'C', d: 'D', 1: 'A', 2: 'B', 3: 'C', 4: 'D' }
+
+function onKey(e) {
+  if (finished.value || ui.palette || ui.help) return
+  const el = document.activeElement
+  if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+  if (e.metaKey || e.ctrlKey || e.altKey) return
+  const question = q.value
+  if (!question) return
+
+  const mapped = CHOICE_KEYS[e.key.toLowerCase()]
+  if (mapped && question.choices[mapped]) {
+    e.preventDefault()
+    if (!revealed.value) select(mapped)
+    return
+  }
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault()
+    if (revealed.value) next()
+    else if (chosen.value) submit()
+    return
+  }
+  if (e.key === 'ArrowRight') {
+    e.preventDefault()
+    if (revealed.value) next()
+    else if (chosen.value) submit()
+    return
+  }
+  if (e.key === 'ArrowLeft') {
+    e.preventDefault()
+    prev()
+    return
+  }
+  if (e.key.toLowerCase() === 'f') {
+    e.preventDefault()
+    toggleFlag(question)
+  }
+}
 
 function loadCurrent() {
   const cur = currentQuestion()
@@ -134,9 +176,11 @@ function retryWrong() {
     <div class="flex mt">
       <button class="btn ghost" :disabled="session.index === 0" @click="prev">← Prev</button>
       <span class="right btn-row">
-        <button v-if="!revealed" class="btn primary" :disabled="!chosen" @click="submit">Check</button>
+        <button v-if="!revealed" class="btn primary" :disabled="!chosen" @click="submit">
+          Check <kbd>↵</kbd>
+        </button>
         <button v-else class="btn primary" @click="next">
-          {{ session.index < session.queue.length - 1 ? 'Next →' : 'Finish' }}
+          {{ session.index < session.queue.length - 1 ? 'Next' : 'Finish' }} <kbd>↵</kbd>
         </button>
       </span>
     </div>
